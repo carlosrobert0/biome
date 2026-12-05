@@ -116,13 +116,17 @@ fn is_precision_lost(node: &JsNumberLiteralExpression) -> Option<bool> {
 }
 
 fn is_precision_lost_in_base_10(num: &str) -> Option<bool> {
-    const MAX_SIGNIFICANT_DIGITS_BASE10: u32 = 17;
+    // Literals with more than 17 significant digits can still be exact, such as
+    // `18446744073709551616` (2^64), so they go through the round trip below.
+    // Like ESLint, which relies on `toPrecision()` (limited to 100 digits),
+    // longer literals are always reported.
+    const MAX_SIGNIFICANT_DIGITS_BASE10: usize = 100;
     let normalized = NormalizedNumber::new(num);
     let precision = normalized.precision();
     if precision == 0 {
         return Some(false);
     }
-    if precision > MAX_SIGNIFICANT_DIGITS_BASE10 as usize {
+    if precision > MAX_SIGNIFICANT_DIGITS_BASE10 {
         return Some(true);
     }
     let parsed = num.parse::<f64>().ok()?;
